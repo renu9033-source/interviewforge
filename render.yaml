@@ -1,0 +1,44 @@
+# Render Blueprint: one click deploys the API, the web app, and a free PostgreSQL database.
+services:
+  - type: web
+    name: interviewforge-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DATABASE_URL
+        fromDatabase:
+          name: interviewforge-db
+          property: connectionString
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: CODE_EXECUTION_ENABLED
+        value: "true"
+      - key: DAILY_HINT_LIMIT
+        value: "5"
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: interviewforge-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+
+databases:
+  - name: interviewforge-db
+    plan: free
+    databaseName: interviewforge
